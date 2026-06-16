@@ -1,0 +1,128 @@
+
+{% extends 'base.html' %}
+
+
+{% block content %}
+
+{% if balance == 0 and total_income == 0 and total_expense == 0 %}
+
+<div class="empty-state">
+    <div class="empty-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
+        </svg>
+    </div>
+    <h2>No analytics available yet</h2>
+    <p>Add transactions to generate insights and charts.</p>
+</div>
+
+{% else %}
+
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Analytics</h1>
+        <p class="page-subtitle">A closer look at your income, spending and trends.</p>
+    </div>
+</div>
+
+<div class="summary-grid">
+
+    <div class="card stat-card">
+        <div class="stat-top">
+            <span class="card-title">Balance</span>
+            <span class="stat-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/>
+                </svg>
+            </span>
+        </div>
+        <div class="card-value">₱{{ balance|currency }}</div>
+    </div>
+
+    <div class="card stat-card">
+        <div class="stat-top">
+            <span class="card-title">Income</span>
+            <span class="stat-icon is-income">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/>
+                </svg>
+            </span>
+        </div>
+        <div class="card-value income">₱{{ total_income|currency }}</div>
+    </div>
+
+    <div class="card stat-card">
+        <div class="stat-top">
+            <span class="card-title">Expense</span>
+            <span class="stat-icon is-expense">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/>
+                </svg>
+            </span>
+        </div>
+        <div class="card-value expense">₱{{ total_expense|currency }}</div>
+    </div>
+
+</div>
+
+<div class="chart-grid section-gap">
+
+    <div class="chart-card">
+
+        <h3>
+            Spending by Category
+        </h3>
+
+        <canvas id="categoryChart"></canvas>
+
+    </div>
+
+    <div class="chart-card">
+
+        <h3>
+            Income vs Expense
+        </h3>
+
+        <canvas id="incomeExpenseChart"></canvas>
+
+    </div>
+
+</div>
+
+<div class="chart-card section-gap">
+
+    <h3>
+        Monthly Trends
+    </h3>
+
+    <canvas id="monthlyChart"></canvas>
+
+</div>
+
+<script src="{{ url_for(
+'static',
+filename='js/analytics.js'
+) }}"></script>
+
+<script>
+
+window.analyticsData = {
+
+    category:
+        {{ category_chart_data|tojson }},
+
+    incomeExpense:
+        {{ income_expense_chart_data|tojson }},
+
+    monthly:
+        {{ monthly_chart_data|tojson }}
+
+};
+
+</script>
+
+
+{% endif %}
+
+{% endblock %}

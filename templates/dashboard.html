@@ -1,0 +1,567 @@
+
+{% extends 'base.html' %}
+
+{% block content %}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Dashboard</h1>
+        <p class="page-subtitle">Welcome back, {{ user.username }} — here's your overview.</p>
+    </div>
+</div>
+
+<div class="summary-grid">
+
+    <div class="card stat-card">
+        <div class="stat-top">
+            <span class="card-title">Total Balance</span>
+            <span class="stat-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/>
+                </svg>
+            </span>
+        </div>
+        <div class="card-value"
+             style="color:{% if balance < 0 %}var(--expense){% else %}var(--income){% endif %};">
+            ₱{{ balance|currency }}
+        </div>
+    </div>
+
+    <div class="card stat-card">
+        <div class="stat-top">
+            <span class="card-title">Income</span>
+            <span class="stat-icon is-income">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/>
+                </svg>
+            </span>
+        </div>
+        <div class="card-value income">₱{{ total_income|currency }}</div>
+    </div>
+
+    <div class="card stat-card">
+        <div class="stat-top">
+            <span class="card-title">Expense</span>
+            <span class="stat-icon is-expense">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/>
+                </svg>
+            </span>
+        </div>
+        <div class="card-value expense">₱{{ total_expense|currency }}</div>
+    </div>
+
+    <div class="card stat-card">
+        <div class="stat-top">
+            <span class="card-title">Savings</span>
+            <span class="stat-icon is-savings">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M19 5c-1.5 0-2.8 1.4-3 2-3.5-1.5-11-.3-11 5 0 1.8 0 3 2 4.5V20h4v-2h3v2h4v-4c1-.5 1.7-1 2-2h2v-4h-2c0-1-.5-1.5-1-2V5Z"/><path d="M2 9v1c0 1.1.9 2 2 2h1"/><path d="M16 11h0"/>
+                </svg>
+            </span>
+        </div>
+        <div class="card-value savings">₱{{ balance|currency }}</div>
+    </div>
+
+</div>
+
+{% if budget and budget > 0 %}
+{% set pct = month_expense / budget * 100 %}
+<div class="card budget-card">
+
+    <div class="budget-head">
+        <strong>Monthly Budget</strong>
+        <span class="budget-figures">₱{{ month_expense|currency }} / ₱{{ budget|currency }}</span>
+    </div>
+
+    <div class="progress">
+        <div class="progress-bar {% if month_expense > budget %}is-over{% endif %}"
+             style="width:{{ 100 if pct > 100 else pct }}%;"></div>
+    </div>
+
+    {% if month_expense > budget %}
+    <p class="budget-warning">
+        ⚠ You're over budget by ₱{{ (month_expense - budget)|currency }} this month.
+    </p>
+    {% endif %}
+
+</div>
+{% endif %}
+
+<div class="chart-grid section-gap">
+
+    <div class="chart-card">
+        <h3>Income vs Expense</h3>
+        <canvas id="incomeExpenseChart"></canvas>
+    </div>
+
+    <div class="chart-card">
+        <h3>Monthly Trends</h3>
+        <canvas id="monthlyChart"></canvas>
+    </div>
+
+</div>
+
+<div class="card desktop-quick-add section-gap">
+
+    <h2 style="margin-bottom:16px;">
+        Quick Add Transaction
+    </h2>
+
+    <form
+        action="/transactions/add"
+        method="POST"
+        class="quick-form">
+
+        <input
+            type="number"
+            step="0.01"
+            name="amount"
+            placeholder="Amount"
+            required>
+
+        <select id="transactionType" name="type">
+
+            <option value="income">
+                Income
+            </option>
+
+            <option value="expense">
+                Expense
+            </option>
+
+        </select>
+
+        <div id="categoryContainer">
+
+            <select
+                id="categoryField"
+                name="category">
+
+                <option value="">
+                    Select Category
+                </option>
+
+                {% for category in categories %}
+                <option value="{{ category }}">
+                    {{ category }}
+                </option>
+                {% endfor %}
+
+            </select>
+
+        </div>
+
+
+<input
+    type="date"
+    name="date">
+
+<input
+    type="time"
+    name="time">
+
+<input
+    type="text"
+    name="note"
+    placeholder="Note">
+
+
+        <button type="submit">
+            Add Transaction
+        </button>
+
+    </form>
+
+</div>
+
+<div class="card section-gap">
+
+    <div class="page-header" style="margin-bottom:14px;">
+        <h2>Recent Transactions</h2>
+        <a href="/transactions" class="view-all-link">View all →</a>
+    </div>
+
+    <div class="desktop-only">
+
+    <table>
+
+        <thead>
+
+        <tr>
+            <th>Date</th>
+            <th>Category</th>
+            <th>Type</th>
+            <th>Amount</th>
+        </tr>
+
+        </thead>
+
+        <tbody>
+
+        {% if transactions %}
+
+            {% for t in transactions[:5] %}
+
+            <tr>
+
+                <td>{{ t.date.strftime('%b %d, %Y • %I:%M %p') if t.date else 'No Date' }}</td>
+
+                <td>{{ t.category }}</td>
+
+                <td>{{ t.type }}</td>
+
+                <td>₱{{ t.amount|currency }}</td>
+
+            </tr>
+
+            {% endfor %}
+
+        {% else %}
+
+            <tr>
+                <td colspan="4" style="text-align:center;padding:20px;">
+                    No transactions found.
+                </td>
+            </tr>
+
+        {% endif %}
+
+        </tbody>
+
+    </table>
+
+    </div>
+
+    <div class="recent-list">
+        {% if transactions %}
+            {% for t in transactions[:5] %}
+            <div class="recent-item" data-type="{{ t.type }}">
+                <span class="recent-avatar">{{ '↑' if t.type == 'income' else '↓' }}</span>
+                <div class="recent-body">
+                    <div class="recent-main">
+                        <span class="recent-cat">{{ t.category if t.category else 'Income' }}</span>
+                        <span class="recent-amount {{ 'income' if t.type == 'income' else 'expense' }}">{{ '+' if t.type == 'income' else '−' }}₱{{ t.amount|currency }}</span>
+                    </div>
+                    <div class="recent-date">{{ t.date.strftime('%b %d, %Y • %I:%M %p') if t.date else 'No Date' }}</div>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <p style="text-align:center;padding:14px;color:var(--text-muted);">No transactions found.</p>
+        {% endif %}
+    </div>
+
+</div>
+
+<script>
+
+document.addEventListener(
+"DOMContentLoaded",
+() => {
+
+    const incomeExpenseCtx =
+        document.getElementById(
+            "incomeExpenseChart"
+        );
+
+    if(incomeExpenseCtx){
+
+        new Chart(
+            incomeExpenseCtx,
+            {
+                type:"bar",
+
+                data:{
+                    labels:
+                        {{ income_expense_chart_data.labels|tojson }},
+
+                    datasets:[
+                        {
+                            label:"Amount",
+
+                            data:
+                                {{ income_expense_chart_data.data|tojson }},
+
+                            backgroundColor:[
+                                '#1d6b4b',
+                                '#b6432f'
+                            ],
+                            borderRadius:6
+                        }
+                    ]
+                },
+
+                options:{
+
+                    plugins:{
+                        legend:{
+                            labels:{
+                                color:'#7d7563',
+                                font:{
+                                    family:"'Hanken Grotesk', sans-serif",
+                                    size:12
+                                }
+                            }
+                        }
+                    },
+
+                    scales:{
+                        x:{
+                            ticks:{
+                                color:'#7d7563',
+                                font:{
+                                    family:"'Hanken Grotesk', sans-serif",
+                                    size:12
+                                }
+                            },
+                            grid:{
+                                color:'#e4dac3'
+                            }
+                        },
+
+                        y:{
+                            ticks:{
+                                color:'#7d7563',
+                                font:{
+                                    family:"'Hanken Grotesk', sans-serif",
+                                    size:12
+                                }
+                            },
+                            grid:{
+                                color:'#e4dac3'
+                            }
+                        }
+                    }
+
+                }
+            }
+        );
+
+    }
+
+    const monthlyCtx =
+        document.getElementById(
+            "monthlyChart"
+        );
+
+    if(monthlyCtx){
+
+        new Chart(
+            monthlyCtx,
+            {
+                type:"line",
+
+                data:{
+                    labels:
+                        {{ monthly_chart_data.labels|tojson }},
+
+                    datasets:[
+                        {
+                            label:"Income",
+
+                            data:
+                                {{ monthly_chart_data.income|tojson }},
+
+                            borderColor:'#1d6b4b',
+
+                            backgroundColor:
+                                'rgba(29,107,75,.15)',
+
+                            fill:true,
+
+                            tension:.35
+                        },
+
+                        {
+                            label:"Expense",
+
+                            data:
+                                {{ monthly_chart_data.expense|tojson }},
+
+                            borderColor:'#b6432f',
+
+                            backgroundColor:
+                                'rgba(182,67,47,.14)',
+
+                            fill:true,
+
+                            tension:.35
+                        }
+                    ]
+                },
+
+                options:{
+
+                    plugins:{
+                        legend:{
+                            labels:{
+                                color:'#7d7563',
+                                font:{
+                                    family:"'Hanken Grotesk', sans-serif",
+                                    size:12
+                                }
+                            }
+                        }
+                    },
+
+                    scales:{
+                        x:{
+                            ticks:{
+                                color:'#7d7563',
+                                font:{
+                                    family:"'Hanken Grotesk', sans-serif",
+                                    size:12
+                                }
+                            },
+                            grid:{
+                                color:'#e4dac3'
+                            }
+                        },
+
+                        y:{
+                            ticks:{
+                                color:'#7d7563',
+                                font:{
+                                    family:"'Hanken Grotesk', sans-serif",
+                                    size:12
+                                }
+                            },
+                            grid:{
+                                color:'#e4dac3'
+                            }
+                        }
+                    }
+
+                }
+            }
+        );
+
+    }
+
+});
+
+</script>
+
+
+<script>
+
+document.addEventListener(
+'DOMContentLoaded',
+() => {
+
+    const typeSelect =
+        document.getElementById(
+            'transactionType'
+        );
+
+    const categoryContainer =
+        document.getElementById(
+            'categoryContainer'
+        );
+
+    const categoryField =
+        document.getElementById(
+            'categoryField'
+        );
+
+    if(
+        !typeSelect ||
+        !categoryContainer ||
+        !categoryField
+    ){
+        return;
+    }
+
+    function updateCategory(){
+
+        if(
+            typeSelect.value ===
+            'income'
+        ){
+
+            categoryContainer.style.display =
+                'none';
+
+            categoryField.value = '';
+
+            categoryField.required =
+                false;
+
+        }
+
+        else{
+
+            categoryContainer.style.display =
+                'block';
+
+            categoryField.required =
+                true;
+
+        }
+
+    }
+
+    typeSelect.addEventListener(
+        'change',
+        updateCategory
+    );
+
+    updateCategory();
+
+});
+
+</script>
+
+
+
+<script>
+
+/* AUTO DATE TIME FILL */
+
+document.addEventListener(
+'DOMContentLoaded',
+() => {
+
+    const dateField =
+        document.querySelector(
+            'input[name="date"]'
+        );
+
+    const timeField =
+        document.querySelector(
+            'input[name="time"]'
+        );
+
+    const now = new Date();
+
+    if(dateField && !dateField.value){
+
+        dateField.value =
+            now.toISOString()
+                .split('T')[0];
+    }
+
+    if(timeField && !timeField.value){
+
+        const hh =
+            String(
+                now.getHours()
+            ).padStart(2,'0');
+
+        const mm =
+            String(
+                now.getMinutes()
+            ).padStart(2,'0');
+
+        timeField.value =
+            `${hh}:${mm}`;
+    }
+
+});
+
+</script>
+
+
+
+{% endblock %}
