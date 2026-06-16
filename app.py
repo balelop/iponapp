@@ -9,9 +9,10 @@ from services.services import (
     get_budget, set_budget, calculate_current_month_expense
 )
 import pandas as pd  # sir paul library ng python
+import os
 
 app = Flask(__name__)
-app.secret_key = "supersecretkey"
+app.secret_key = os.environ.get("SECRET_KEY", "supersecretkey")
 
 @app.template_filter('currency')
 def currency(value):

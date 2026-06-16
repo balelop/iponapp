@@ -898,6 +898,10 @@ tbody tr:hover{background:var(--surface-soft);}
     body.logged-in .burger{display:none!important;}
 
     .pwa-mobile-only{display:none!important;}
+    /* Shown on mobile in both the browser AND the installed PWA (unlike
+       .pwa-mobile-only, this is NOT hidden in standalone) — e.g. Logout,
+       which must stay reachable since the sidebar is hidden on phones. */
+    .mobile-only{display:none!important;}
 
     /* The FAB + bottom sheet replace this inline form only on phones */
     .desktop-quick-add{display:block;}
